@@ -5,10 +5,15 @@
 #include <cv_bridge/cv_bridge.hpp>
 #include <opencv2/opencv.hpp>
 #include <algorithm>
+#include <cstdlib>
 
 class HomographyCalibratorNode : public rclcpp::Node {
 public:
     HomographyCalibratorNode() : Node("calibrador_homografia") {
+        std::string default_path = std::string(std::getenv("HOME")) +
+                                "/C-ROS-LARC-VSSS/vsss_ws/src/vision/config/homography.yaml";
+        this->declare_parameter<std::string>("homography_file", default_path);
+        homography_path_ = this->get_parameter("homography_file").as_string();
         rclcpp::SensorDataQoS qos_sensor;
         sub_camera_ = this->create_subscription<sensor_msgs::msg::Image>(
             "/vsss/image", qos_sensor,
@@ -37,6 +42,7 @@ public:
     }
 
 private:
+    std::string homography_path_;
     void clamp_offsets() {
         if (img_w_ <= 0 || img_h_ <= 0) return;
         double roi_w = img_w_ / zoom_;
@@ -106,11 +112,11 @@ private:
         }
         pub_homography_->publish(msg);
 
-        cv::FileStorage fs("/tmp/homography.yaml", cv::FileStorage::WRITE);
+        cv::FileStorage fs(homography_path_, cv::FileStorage::WRITE);
         fs << "H" << H;
         fs.release();
 
-        RCLCPP_INFO(this->get_logger(), "Homografia calculada, publicada y guardada en /tmp/homography.yaml");
+        RCLCPP_INFO(this->get_logger(), "Homografia calculada, publicada y guardada en %s", homography_path_.c_str());
     }
 
     void image_callback(const sensor_msgs::msg::Image::SharedPtr msg) {
