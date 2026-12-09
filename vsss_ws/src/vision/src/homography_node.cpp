@@ -2,18 +2,22 @@
 #include <geometry_msgs/msg/point.hpp>
 #include <std_msgs/msg/float64_multi_array.hpp>
 #include <opencv2/opencv.hpp>
+#include <cstdlib>
 
 class HomographyNode : public rclcpp::Node {
 public:
     HomographyNode() : Node("homography_mapper") {
-        // Intentar cargar calibración previa si existe
-        cv::FileStorage fs("/tmp/homography.yaml", cv::FileStorage::READ);
+        std::string default_path = std::string(std::getenv("HOME")) +
+                                "/C-ROS-LARC-VSSS/vsss_ws/src/vision/config/homography.yaml";
+        this->declare_parameter<std::string>("homography_file", default_path);
+        homography_path_ = this->get_parameter("homography_file").as_string();
+        cv::FileStorage fs(homography_path_, cv::FileStorage::READ);
         if (fs.isOpened()) {
             fs["H"] >> H_;
             fs.release();
             if (H_.rows == 3 && H_.cols == 3) {
                 has_homography_ = true;
-                RCLCPP_INFO(this->get_logger(), "Homografia cargada desde /tmp/homography.yaml");
+                RCLCPP_INFO(this->get_logger(), "Homografia cargada desde %s", homography_path_.c_str());
             }
         }
 
@@ -34,6 +38,7 @@ public:
     }
 
 private:
+    std::string homography_path_;
     void homography_callback(const std_msgs::msg::Float64MultiArray::SharedPtr msg) {
         if (msg->data.size() != 9) return;
         H_ = cv::Mat(3, 3, CV_64F);

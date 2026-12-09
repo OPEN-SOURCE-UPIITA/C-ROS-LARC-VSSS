@@ -66,6 +66,16 @@ ament_target_dependencies(homography_node
   OpenCV
 )
 
+add_executable(aruco_detector_node src/aruco_detector_node.cpp)
+ament_target_dependencies(aruco_detector_node 
+  rclcpp 
+  sensor_msgs 
+  geometry_msgs 
+  std_msgs 
+  cv_bridge 
+  OpenCV
+)
+
 # --- 3. REGLAS DE INSTALACIÓN ---
 
 install(TARGETS
@@ -74,6 +84,7 @@ install(TARGETS
   detector_node
   homography_calibrator_node
   homography_node
+  aruco_detector_node
   DESTINATION lib/${PROJECT_NAME}
 )
 
